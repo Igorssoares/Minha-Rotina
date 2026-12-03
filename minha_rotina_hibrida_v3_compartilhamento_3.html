@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14243a">
+<title>Minha Rotina — Controle de atividades</title>
+<style>
+:root{--bg:#f3f6fa;--panel:#fff;--ink:#182638;--muted:#687789;--line:#e2e8f0;--blue:#2459a6;--blue2:#eaf1fc;--green:#16845b;--amber:#a96508;--red:#bd3b3b;--shadow:0 8px 28px #1b35500c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:#14243a;color:#fff;padding:22px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0 0 3px}header p{margin:0;color:#c6d2e1;font-size:13px}
+.wrap{max-width:1180px;margin:22px auto;padding:0 16px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;font:600 13px system-ui;cursor:pointer;background:var(--blue);color:#fff}
+button.secondary,.btn.secondary{background:#edf2f8;color:#263b55}button.danger{background:#fff0f0;color:var(--red)}button:focus,input:focus,select:focus,textarea:focus{outline:3px solid #8eb7f477;outline-offset:1px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.stat{padding:15px 17px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:25px}
+.layout{display:grid;grid-template-columns:minmax(280px,370px) 1fr;gap:16px;align-items:start}.panel{padding:18px}.panel h2{font-size:17px;margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:650;color:#45566b;margin:11px 0 5px}
+input,select,textarea{width:100%;border:1px solid #d6dee8;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);font:14px system-ui}
+textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.checkline{display:flex;align-items:center;gap:8px;margin-top:12px}.checkline input{width:auto}.checkline label{margin:0}
+.form-buttons{display:flex;gap:8px;margin-top:15px}.form-buttons button{flex:1}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:1;min-width:150px}.toolbar select{width:auto;min-width:130px}
+.activity{border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0;background:#fff}.activity-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.activity h3{font-size:15px;margin:0 0 3px}.meta{font-size:12px;color:var(--muted)}.pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap;background:#eef2f6;color:#536274}.pill.ok{background:#e7f6ef;color:var(--green)}.pill.soon{background:#fff3df;color:var(--amber)}.pill.late{background:#ffebeb;color:var(--red)}
+.notes{font-size:13px;color:#536274;margin:9px 0 0;white-space:pre-wrap}.item-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}.item-actions button{padding:7px 9px;font-size:11px}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.calendar-head strong{font-size:15px}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dayname{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}.day{min-height:55px;border:1px solid var(--line);border-radius:8px;padding:5px;background:#fff;font-size:12px;position:relative}.day.muted{opacity:.35}.day.today{border:2px solid var(--blue)}.day.has-event:after{content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--blue)}.day.selected{background:var(--blue2);border-color:var(--blue)}
+.smallprint{font-size:12px;color:var(--muted);margin-top:12px}.notice{background:#fff8e9;border:1px solid #f2dfb8;color:#70521d;padding:12px 14px;border-radius:12px;font-size:12px;margin-bottom:16px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14243a;color:#fff;padding:11px 16px;border-radius:10px;display:none;z-index:10;box-shadow:var(--shadow);max-width:90vw}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.wrap{margin:14px auto}.panel{padding:15px}}
+@media(max-width:420px){header{padding:18px}.row{grid-template-columns:1fr}.day{min-height:45px}.top-actions button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Minha Rotina</h1><p>Controle de tarefas, manutenções e prazos da casa</p></div>
+ <div class="top-actions">
+  <button class="secondary" id="notifyBtn">Ativar notificações</button>
+  <button class="secondary" id="exportBtn">Exportar dados</button>
+  <button class="secondary" id="importBtn">Importar dados</button>
+  <button class="secondary" id="settingsBtn">Sincronização e alertas</button>
+  <button class="secondary" id="teamBtn">Acessos e ordens de serviço</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+ </div>
+</header>
+<main class="wrap">
+ <div class="notice"><b>Sobre o modo híbrido:</b> este arquivo salva os dados localmente e funciona offline. Para sincronizar aparelhos e enviar e-mail/WhatsApp automaticamente, abra “Sincronização e alertas” e configure as APIs de um servidor seguro. Sem essa configuração, o sistema continua funcionando localmente.</div>
+ <section class="stats">
+  <div class="stat"><span>Atividades cadastradas</span><strong id="totalCount">0</strong></div>
+  <div class="stat"><span>Próximos 7 dias</span><strong id="soonCount">0</strong></div>
+  <div class="stat"><span>Em atraso</span><strong id="lateCount">0</strong></div>
+ </section>
+ <div class="layout">
+  <section class="panel">
+   <h2 id="formTitle">Cadastrar atividade</h2>
+   <form id="activityForm">
+    <input type="hidden" id="editId">
+    <label for="name">Nome da atividade *</label><input id="name" required maxlength="90" placeholder="Ex.: Trocar pastilha antimofo">
+    <div class="row">
+     <div><label for="startDate">Data de início *</label><input type="date" id="startDate" required></div>
+     <div><label for="dueDate">Data de validade / próxima troca</label><input type="date" id="dueDate"></div>
+    </div>
+    <div class="checkline"><input type="checkbox" id="noExpiry"><label for="noExpiry">Não possui validade (registrar como OK)</label></div>
+    <label for="remindDays">Avisar com antecedência</label>
+    <select id="remindDays"><option value="1">1 dia antes</option><option value="3">3 dias antes</option><option value="7" selected>7 dias antes</option><option value="15">15 dias antes</option><option value="30">30 dias antes</option><option value="0">Somente no dia</option></select>
+    <label for="notes">Observações</label><textarea id="notes" placeholder="Detalhes, local, modelo, serviço realizado..."></textarea>
+    <div class="form-buttons"><button type="submit" id="saveBtn">Salvar atividade</button><button type="button" class="secondary" id="cancelEdit" hidden>Cancelar</button></div>
+   </form>
+   <p class="smallprint">Exemplos: troca de lâmpada, gás de cozinha, pilhas, filtros, limpeza de caixa-d’água e manutenção de equipamentos.</p>
+  </section>
+  <section class="panel">
+   <h2>Atividades</h2>
+   <div class="toolbar"><input id="search" placeholder="Buscar atividade..."><select id="filter"><option value="all">Todas</option><option value="soon">Próximas / vencidas</option><option value="ok">Sem validade (OK)</option><option value="late">Em atraso</option></select></div>
+   <div id="activityList"></div>
+   <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+   <div class="calendar-head"><button class="secondary" id="prevMonth" aria-label="Mês anterior">‹</button><strong id="monthLabel"></strong><button class="secondary" id="nextMonth" aria-label="Próximo mês">›</button></div>
+   <div class="calendar" id="calendar"></div>
+   <div id="selectedDay" class="smallprint">Selecione uma data para ver os vencimentos.</div>
+  </section>
+ </div>
+ <p class="smallprint">Dica: use “Exportar dados” para fazer backup e importar o arquivo no outro aparelho. Os dados não são enviados para a internet.</p>
+</main>
+
+<section id="settingsPanel" class="panel" style="display:none;max-width:760px;margin:18px auto">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+  <h2>Sincronização e alertas</h2><button type="button" class="secondary" id="closeSettings">Fechar</button>
+ </div>
+ <p class="smallprint">Configure um serviço de nuvem compatível para sincronizar os aparelhos e disparar mensagens. As credenciais secretas de provedores de e-mail/WhatsApp devem ficar no servidor, nunca neste HTML.</p>
+ <label for="syncUrl">Endereço da API de sincronização</label>
+ <input id="syncUrl" type="url" placeholder="https://seu-projeto.com/api/sync">
+ <label for="publicKey">Chave pública / anon (se o serviço exigir)</label>
+ <input id="publicKey" type="text" placeholder="Chave pública do serviço — nunca use chave secreta/admin">
+ <label for="notifyUrl">Endereço da API de notificações</label>
+ <input id="notifyUrl" type="url" placeholder="https://seu-projeto.com/api/notify">
+ <div class="row">
+  <div><label for="emailTo">E-mail para receber alertas</label><input id="emailTo" type="email" placeholder="voce@exemplo.com"></div>
+  <div><label for="phoneTo">WhatsApp com código do país</label><input id="phoneTo" type="tel" placeholder="5511999999999"></div>
+ </div>
+ <div class="checkline"><input type="checkbox" id="useEmail" checked><label for="useEmail">Receber por e-mail</label></div>
+ <div class="checkline"><input type="checkbox" id="useWhatsApp" checked><label for="useWhatsApp">Receber por WhatsApp</label></div>
+ <div class="form-buttons">
+  <button type="button" id="saveSettings">Salvar configurações</button>
+  <button type="button" class="secondary" id="syncNow">Sincronizar agora</button>
+ </div>
+ <p id="syncStatus" class="smallprint" aria-live="polite">Modo local ativo. Configure a API para habilitar sincronização.</p>
+ <div class="notice" style="margin-top:12px;margin-bottom:0">
+  <b>Contrato necessário no servidor:</b> a API de sincronização deve aceitar POST com <code>{items, deviceId}</code> e responder com <code>{items}</code>, conciliando alterações de vários aparelhos. A API de notificações deve aceitar POST com <code>{event, activity, channels, email, phone}</code> e fazer o envio pelo provedor configurado. Ambas devem usar HTTPS, autenticação e controle de acesso por usuário.
+ </div>
+</section>
+
+
+<section id="teamPanel" class="panel" style="display:none;max-width:900px;margin:18px auto">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+  <h2>Acessos compartilhados e ordens de serviço</h2>
+  <button type="button" class="secondary" id="closeTeam">Fechar</button>
+ </div>
+ <div class="notice">
+  <b>Prévia de colaboração:</b> nesta versão, os usuários e as ordens de serviço ficam registrados neste aparelho. O convite ainda não concede acesso real a outra pessoa. Para isso, será necessário ativar autenticação, permissões individuais e sincronização na nuvem.
+ </div>
+ <div class="layout" style="grid-template-columns: minmax(240px,1fr) minmax(260px,1.2fr)">
+  <section>
+   <h2>Convidar pessoa</h2>
+   <form id="inviteForm">
+    <label for="collabName">Nome da pessoa *</label>
+    <input id="collabName" required maxlength="80" placeholder="Nome">
+    <label for="collabEmail">E-mail da pessoa *</label>
+    <input id="collabEmail" type="email" required placeholder="pessoa@exemplo.com">
+    <label for="collabRole">Permissão</label>
+    <select id="collabRole">
+     <option value="view">Visualizar resumo das atividades</option>
+     <option value="register">Visualizar e registrar ordens de serviço</option>
+     <option value="manage">Visualizar, registrar e atualizar ordens de serviço</option>
+    </select>
+    <div class="form-buttons"><button type="submit">Adicionar pessoa</button></div>
+   </form>
+   <div id="collaboratorList"></div>
+  </section>
+  <section>
+   <h2>Registrar ordem de serviço</h2>
+   <form id="workOrderForm">
+    <label for="osTitle">Atividade / serviço *</label>
+    <input id="osTitle" required maxlength="100" placeholder="Ex.: Trocar lâmpada da área externa">
+    <div class="row">
+     <div><label for="osStart">Data de abertura *</label><input id="osStart" type="date" required></div>
+     <div><label for="osDue">Prazo / validade</label><input id="osDue" type="date"></div>
+    </div>
+    <div class="checkline"><input type="checkbox" id="osNoDue"><label for="osNoDue">Serviço sem prazo definido</label></div>
+    <label for="osStatus">Situação</label>
+    <select id="osStatus"><option value="Aberta">Aberta</option><option value="Em andamento">Em andamento</option><option value="Concluída">Concluída</option><option value="Cancelada">Cancelada</option></select>
+    <label for="osAssigned">Responsável</label><input id="osAssigned" placeholder="Nome de quem realizará">
+    <label for="osNotes">Observações</label><textarea id="osNotes" placeholder="Descrição, materiais necessários, local, detalhes..."></textarea>
+    <div class="form-buttons"><button type="submit">Registrar ordem</button></div>
+   </form>
+  </section>
+ </div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+  <h2>Ordens de serviço</h2>
+  <select id="osFilter" style="width:auto"><option value="all">Todas as situações</option><option>Aberta</option><option>Em andamento</option><option>Concluída</option><option>Cancelada</option></select>
+ </div>
+ <div id="workOrderList"></div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+ <h2>Resumo compartilhável</h2>
+ <p class="smallprint">Resumo sem observações privadas: atividades cadastradas, atividades sem validade, próximas do vencimento e atrasadas.</p>
+ <div id="sharedSummary" class="stats"></div>
+ <button type="button" class="secondary" id="copySummary">Copiar resumo</button>
+</section>
+
+<div id="toast" role="status"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>s?parse(s).toLocaleDateString('pt-BR'):'—';
+const dayDiff=s=>Math.round((parse(s)-today())/86400000);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let items=load(), month=new Date(today().getFullYear(),today().getMonth(),1), selectedDate=null;
+function load(){try{return JSON.parse(localStorage.getItem('minhaRotinaItems')||'[]')}catch{return []}}
+function save(){localStorage.setItem('minhaRotinaItems',JSON.stringify(items))}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
+function status(a){if(a.noExpiry)return {text:'OK · sem validade',cls:'ok'};let n=dayDiff(a.dueDate);if(n<0)return{text:`Atrasada há ${Math.abs(n)} dia(s)`,cls:'late'};if(n===0)return{text:'Vence hoje',cls:'late'};if(n<=a.remindDays)return{text:`Vence em ${n} dia(s)`,cls:'soon'};return{text:'Dentro do prazo',cls:''}}
+function render(){
+ const q=$('search').value.toLowerCase(),f=$('filter').value;
+ let list=items.filter(a=>a.name.toLowerCase().includes(q)||String(a.notes||'').toLowerCase().includes(q));
+ list=list.filter(a=>f==='all'||(f==='ok'&&a.noExpiry)||(f==='late'&&!a.noExpiry&&dayDiff(a.dueDate)<0)||(f==='soon'&&!a.noExpiry&&dayDiff(a.dueDate)<=a.remindDays));
+ list.sort((a,b)=>{if(a.noExpiry!==b.noExpiry)return a.noExpiry?1:-1;return (a.dueDate||'9999').localeCompare(b.dueDate||'9999')});
+ $('totalCount').textContent=items.length;
+ $('soonCount').textContent=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)>=0&&dayDiff(a.dueDate)<=7).length;
+ $('lateCount').textContent=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)<0).length;
+ $('activityList').innerHTML=list.length?list.map(a=>{let st=status(a);let msg=encodeURIComponent(`Lembrete: ${a.name}\nInício: ${fmt(a.startDate)}\nVencimento: ${a.noExpiry?'Sem validade':fmt(a.dueDate)}\nObservações: ${a.notes||'—'}`);return `<article class="activity"><div class="activity-head"><div><h3>${esc(a.name)}</h3><div class="meta">Início: ${fmt(a.startDate)} · ${a.noExpiry?'Sem validade':`Validade: ${fmt(a.dueDate)}`}</div></div><span class="pill ${st.cls}">${st.text}</span></div>${a.notes?`<p class="notes">${esc(a.notes)}</p>`:''}<div class="item-actions"><button class="secondary" data-action="edit" data-id="${a.id}">Editar</button><button class="secondary" data-action="done" data-id="${a.id}">${a.noExpiry?'Marcar com validade':'Registrar OK'}</button><button class="secondary" data-action="email" data-msg="${msg}">E-mail</button><button class="secondary" data-action="wa" data-msg="${msg}">WhatsApp</button><button class="danger" data-action="delete" data-id="${a.id}">Excluir</button></div></article>`}).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre sua primeira atividade ao lado.</div>';
+ renderCalendar();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderCalendar(){
+ const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
+ $('monthLabel').textContent=month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+ let out=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(x=>`<div class="dayname">${x}</div>`).join('');
+ for(let i=0;i<42;i++){let n=i-start+1,d,muted=false;if(n<1){d=new Date(y,m-1,prev+n);muted=true}else if(n>days){d=new Date(y,m+1,n-days);muted=true}else d=new Date(y,m,n);
+ let key=iso(d),has=items.some(a=>!a.noExpiry&&a.dueDate===key),cls='day'+(muted?' muted':'')+(key===iso(today())?' today':'')+(has?' has-event':'')+(key===selectedDate?' selected':'');
+ out+=`<button class="${cls}" data-date="${key}" type="button">${d.getDate()}</button>`;
+ }
+ $('calendar').innerHTML=out;
+ if(selectedDate){let matches=items.filter(a=>!a.noExpiry&&a.dueDate===selectedDate);$('selectedDay').innerHTML=`<b>${fmt(selectedDate)}</b>: ${matches.length?matches.map(a=>esc(a.name)).join(' · '):'nenhum vencimento cadastrado'}`}
+}
+$('activityForm').addEventListener('submit',e=>{e.preventDefault();let no=$('noExpiry').checked,due=$('dueDate').value;if(!no&&!due){toast('Informe a validade ou marque “Não possui validade”.');return}
+ let a={id:$('editId').value||uid(),name:$('name').value.trim(),startDate:$('startDate').value,dueDate:no?'':due,noExpiry:no,remindDays:Number($('remindDays').value),notes:$('notes').value.trim()};
+ if(!a.name||!a.startDate){toast('Preencha o nome e a data de início.');return}
+ let i=items.findIndex(x=>x.id===a.id);if(i>=0)items[i]=a;else items.push(a);save();resetForm();render();toast('Atividade salva com sucesso.');checkReminders();syncNow();
+});
+function resetForm(){$('activityForm').reset();$('editId').value='';$('startDate').value=iso(today());$('remindDays').value='7';$('formTitle').textContent='Cadastrar atividade';$('saveBtn').textContent='Salvar atividade';$('cancelEdit').hidden=true;$('dueDate').disabled=false}
+function edit(a){$('editId').value=a.id;$('name').value=a.name;$('startDate').value=a.startDate;$('dueDate').value=a.dueDate;$('noExpiry').checked=a.noExpiry;$('remindDays').value=a.remindDays;$('notes').value=a.notes||'';$('dueDate').disabled=a.noExpiry;$('formTitle').textContent='Editar atividade';$('saveBtn').textContent='Salvar alterações';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+$('activityList').addEventListener('click',e=>{let b=e.target.closest('button[data-action]');if(!b)return;let a=items.find(x=>x.id===b.dataset.id),act=b.dataset.action;
+ if(act==='edit')edit(a);
+ if(act==='delete'&&confirm(`Excluir "${a.name}"?`)){items=items.filter(x=>x.id!==a.id);save();render();toast('Atividade excluída.')}
+ if(act==='done'){if(a.noExpiry){a.noExpiry=false;a.dueDate=prompt('Informe a data de validade (AAAA-MM-DD):','');if(!a.dueDate){a.noExpiry=true;return}}else{a.noExpiry=true;a.dueDate=''}save();render()}
+ if(act==='email'){let body=decodeURIComponent(b.dataset.msg);location.href='mailto:?subject='+encodeURIComponent('Lembrete de atividade')+'&body='+encodeURIComponent(body)}
+ if(act==='wa')window.open('https://wa.me/?text='+b.dataset.msg,'_blank');
+});
+$('noExpiry').addEventListener('change',()=>{$('dueDate').disabled=$('noExpiry').checked;if($('noExpiry').checked)$('dueDate').value=''});
+$('cancelEdit').onclick=resetForm;$('search').oninput=render;$('filter').onchange=render;
+$('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
+$('calendar').addEventListener('click',e=>{let b=e.target.closest('[data-date]');if(b){selectedDate=b.dataset.date;renderCalendar()}});
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({activities:items,collaborators,workOrders},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-minha-rotina.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(Array.isArray(data)){if(confirm('Importar substituirá as atividades atuais. Continuar?')){items=data;save();render();toast('Backup de atividades importado.');syncNow()}}else if(data&&Array.isArray(data.activities)){if(confirm('Importar substituirá atividades, pessoas e ordens de serviço atuais. Continuar?')){items=data.activities;collaborators=Array.isArray(data.collaborators)?data.collaborators:[];workOrders=Array.isArray(data.workOrders)?data.workOrders:[];save();saveTeam();render();renderTeam();toast('Backup completo importado.');syncNow()}}else throw Error()}catch{toast('Arquivo inválido.')}e.target.value=''};
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window)){toast('Este navegador não oferece notificações.');return}let p=await Notification.requestPermission();toast(p==='granted'?'Notificações ativadas.':'Permissão não concedida.')};
+function checkReminders(){
+ const browserAlerts=('Notification'in window)&&Notification.permission==='granted';
+ let now=iso(today()),sent=JSON.parse(localStorage.getItem('minhaRotinaSent')||'{}');
+ items.filter(a=>!a.noExpiry).forEach(a=>{let n=dayDiff(a.dueDate);if(n===0||n>0&&n<=a.remindDays){let key=a.id+'_'+now;if(!sent[key]){if(browserAlerts)new Notification(n===0?'Atividade vence hoje':'Prazo próximo',{body:`${a.name}${n===0?' vence hoje.':` vence em ${n} dia(s).`}`});sendRemoteReminder(a,n===0?'due_today':'upcoming');sent[key]=true}}});
+ localStorage.setItem('minhaRotinaSent',JSON.stringify(sent));
+}
+
+// Camada híbrida: armazenamento local imediato + sincronização remota quando online.
+const SETTINGS_KEY='minhaRotinaSettings', DEVICE_KEY='minhaRotinaDevice';
+const deviceId=localStorage.getItem(DEVICE_KEY)||uid();
+localStorage.setItem(DEVICE_KEY,deviceId);
+function getSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}catch{return {}}}
+function setSyncStatus(msg){const el=$('syncStatus');if(el)el.textContent=msg}
+function headers(){const s=getSettings(),h={'Content-Type':'application/json'};if(s.publicKey)h['apikey']=s.publicKey;return h}
+function showSettings(){
+ const s=getSettings();
+ $('syncUrl').value=s.syncUrl||'';$('publicKey').value=s.publicKey||'';
+ $('notifyUrl').value=s.notifyUrl||'';$('emailTo').value=s.email||'';
+ $('phoneTo').value=s.phone||'';$('useEmail').checked=s.useEmail!==false;
+ $('useWhatsApp').checked=s.useWhatsApp!==false;
+ $('settingsPanel').style.display='block';
+ setSyncStatus(navigator.onLine?'Aguardando configuração ou sincronização.':'Sem conexão: alterações ficam salvas neste aparelho.');
+ $('settingsPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('settingsBtn').onclick=showSettings;
+$('closeSettings').onclick=()=>$('settingsPanel').style.display='none';
+$('saveSettings').onclick=()=>{
+ const s={syncUrl:$('syncUrl').value.trim(),publicKey:$('publicKey').value.trim(),
+ notifyUrl:$('notifyUrl').value.trim(),email:$('emailTo').value.trim(),
+ phone:$('phoneTo').value.trim(),useEmail:$('useEmail').checked,useWhatsApp:$('useWhatsApp').checked};
+ localStorage.setItem(SETTINGS_KEY,JSON.stringify(s));
+ toast('Configurações salvas neste aparelho.');
+ setSyncStatus('Configurações salvas. A sincronização ocorrerá quando houver conexão.');
+ if(navigator.onLine)syncNow();
+};
+async function syncNow(){
+ const s=getSettings();
+ if(!navigator.onLine){setSyncStatus('Offline: dados mantidos localmente. A sincronização será tentada quando a conexão voltar.');return}
+ if(!s.syncUrl){setSyncStatus('Informe o endereço da API de sincronização para habilitar a nuvem.');return}
+ try{
+  setSyncStatus('Sincronizando...');
+  const response=await fetch(s.syncUrl,{method:'POST',headers:headers(),body:JSON.stringify({items,deviceId})});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  if(!data||!Array.isArray(data.items))throw new Error('Resposta da API inválida: esperado {items:[...]}');
+  items=data.items;save();render();
+  setSyncStatus('Sincronizado com sucesso em '+new Date().toLocaleString('pt-BR')+'.');
+ }catch(err){setSyncStatus('Não foi possível sincronizar. Os dados continuam salvos localmente. Detalhe: '+err.message)}
+}
+$('syncNow').onclick=syncNow;
+window.addEventListener('online',()=>{setSyncStatus('Conexão restabelecida. Sincronizando...');syncNow()});
+window.addEventListener('offline',()=>setSyncStatus('Sem conexão: modo offline ativo.'));
+
+// Notificação remota: o servidor dispara e-mail/WhatsApp usando credenciais protegidas.
+async function sendRemoteReminder(a,eventName){
+ const s=getSettings(),channels=[];
+ if(s.useEmail!==false&&s.email)channels.push('email');
+ if(s.useWhatsApp!==false&&s.phone)channels.push('whatsapp');
+ if(!channels.length||!s.notifyUrl||!navigator.onLine)return;
+ try{
+  const response=await fetch(s.notifyUrl,{method:'POST',headers:headers(),
+   body:JSON.stringify({event:eventName,activity:a,channels,email:s.email||'',phone:s.phone||'',deviceId})});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+ }catch(err){console.warn('Falha no envio remoto; o aviso local continua disponível.',err)}
+}
+
+
+// Colaboração e ordens de serviço (armazenamento local nesta versão).
+const COLLAB_KEY='minhaRotinaCollaborators', OS_KEY='minhaRotinaWorkOrders';
+let collaborators=readArray(COLLAB_KEY), workOrders=readArray(OS_KEY);
+function readArray(k){try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
+function saveTeam(){localStorage.setItem(COLLAB_KEY,JSON.stringify(collaborators));localStorage.setItem(OS_KEY,JSON.stringify(workOrders))}
+function openTeam(){ $('teamPanel').style.display='block';renderTeam();$('teamPanel').scrollIntoView({behavior:'smooth',block:'start'})}
+$('teamBtn').onclick=openTeam;
+$('closeTeam').onclick=()=>$('teamPanel').style.display='none';
+$('osNoDue').addEventListener('change',()=>{$('osDue').disabled=$('osNoDue').checked;if($('osNoDue').checked)$('osDue').value=''});
+$('inviteForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const email=$('collabEmail').value.trim().toLowerCase();
+ if(collaborators.some(c=>c.email===email)){toast('Essa pessoa já está cadastrada.');return}
+ collaborators.push({id:uid(),name:$('collabName').value.trim(),email,role:$('collabRole').value,createdAt:new Date().toISOString()});
+ saveTeam();$('inviteForm').reset();renderTeam();toast('Pessoa adicionada à lista de acessos local.');
+});
+$('workOrderForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const noDue=$('osNoDue').checked,due=$('osDue').value;
+ if(!noDue&&!due){toast('Informe o prazo ou marque “Serviço sem prazo definido”.');return}
+ workOrders.unshift({id:uid(),title:$('osTitle').value.trim(),startDate:$('osStart').value,dueDate:noDue?'':due,noDue,status:$('osStatus').value,assigned:$('osAssigned').value.trim(),notes:$('osNotes').value.trim(),createdAt:new Date().toISOString()});
+ saveTeam();$('workOrderForm').reset();$('osStart').value=iso(today());$('osDue').disabled=false;renderTeam();toast('Ordem de serviço registrada.');
+});
+$('osFilter').onchange=renderTeam;
+function roleLabel(r){return r==='view'?'Somente visualização':r==='register'?'Visualizar e registrar OS':'Gerenciar ordens de serviço'}
+function renderTeam(){
+ $('collaboratorList').innerHTML='<h2 style="margin-top:18px">Pessoas cadastradas</h2>'+(collaborators.length?collaborators.map(c=>`<article class="activity"><b>${esc(c.name)}</b><div class="meta">${esc(c.email)}</div><div class="meta">Permissão: ${roleLabel(c.role)}</div><div class="item-actions"><button class="danger" data-collab-delete="${c.id}">Remover</button></div></article>`).join(''):'<p class="smallprint">Nenhuma pessoa adicionada.</p>');
+ const filtered=workOrders.filter(o=>$('osFilter').value==='all'||o.status===$('osFilter').value);
+ $('workOrderList').innerHTML=filtered.length?filtered.map(o=>{
+  const overdue=o.dueDate&&o.status!=='Concluída'&&o.status!=='Cancelada'&&dayDiff(o.dueDate)<0;
+  const dueText=o.noDue?'Sem prazo definido':`Prazo: ${fmt(o.dueDate)}${overdue?' · ATRASADA':''}`;
+  return `<article class="activity"><div class="activity-head"><div><h3>${esc(o.title)}</h3><div class="meta">OS ${esc(o.id)} · Abertura: ${fmt(o.startDate)}</div><div class="meta">${dueText}</div></div><span class="pill ${o.status==='Concluída'?'ok':overdue?'late':o.status==='Em andamento'?'soon':''}">${esc(o.status)}</span></div>${o.assigned?`<div class="meta">Responsável: ${esc(o.assigned)}</div>`:''}${o.notes?`<p class="notes">${esc(o.notes)}</p>`:''}<div class="item-actions"><button class="secondary" data-os-status="${o.id}">Alterar situação</button><button class="danger" data-os-delete="${o.id}">Excluir</button></div></article>`;
+ }).join(''):'<p class="empty">Nenhuma ordem de serviço cadastrada.</p>';
+ const total=items.length,ok=items.filter(a=>a.noExpiry).length,late=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)<0).length,soon=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)>=0&&dayDiff(a.dueDate)<=7).length;
+ $('sharedSummary').innerHTML=`<div class="stat"><span>Atividades</span><strong>${total}</strong></div><div class="stat"><span>Próximos 7 dias</span><strong>${soon}</strong></div><div class="stat"><span>Em atraso</span><strong>${late}</strong></div>`;
+}
+$('collaboratorList').addEventListener('click',e=>{const b=e.target.closest('[data-collab-delete]');if(!b)return;collaborators=collaborators.filter(c=>c.id!==b.dataset.collabDelete);saveTeam();renderTeam();toast('Pessoa removida da lista local.')});
+$('workOrderList').addEventListener('click',e=>{
+ const s=e.target.closest('[data-os-status]'),d=e.target.closest('[data-os-delete]');
+ if(s){const o=workOrders.find(x=>x.id===s.dataset.osStatus);if(o){const states=['Aberta','Em andamento','Concluída','Cancelada'];o.status=states[(states.indexOf(o.status)+1)%states.length];saveTeam();renderTeam()}}
+ if(d&&confirm('Excluir esta ordem de serviço?')){workOrders=workOrders.filter(o=>o.id!==d.dataset.osDelete);saveTeam();renderTeam();toast('Ordem excluída.')}
+});
+$('copySummary').onclick=()=>{
+ const total=items.length,ok=items.filter(a=>a.noExpiry).length,late=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)<0).length,soon=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)>=0&&dayDiff(a.dueDate)<=7).length;
+ const txt=`Resumo Minha Rotina\nAtividades cadastradas: ${total}\nSem validade (OK): ${ok}\nPróximos 7 dias: ${soon}\nEm atraso: ${late}\nOrdens de serviço: ${workOrders.length}`;
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast('Resumo copiado.')).catch(()=>toast(txt));else toast(txt);
+};
+$('osStart').value=iso(today());
+
+resetForm();render();checkReminders();setInterval(checkReminders,60000);
+})();
+</script>
+</body></html>
