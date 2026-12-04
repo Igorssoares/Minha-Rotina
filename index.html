@@ -25,7 +25,8 @@ textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns
 .notes{font-size:13px;color:#536274;margin:9px 0 0;white-space:pre-wrap}.item-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}.item-actions button{padding:7px 9px;font-size:11px}
 .empty{text-align:center;padding:30px 10px;color:var(--muted)}
 .calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.calendar-head strong{font-size:15px}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dayname{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}.day{min-height:55px;border:1px solid var(--line);border-radius:8px;padding:5px;background:#fff;font-size:12px;position:relative}.day.muted{opacity:.35}.day.today{border:2px solid var(--blue)}.day.has-event:after{content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--blue)}.day.selected{background:var(--blue2);border-color:var(--blue)}
-.smallprint{font-size:12px;color:var(--muted);margin-top:12px}.notice{background:#fff8e9;border:1px solid #f2dfb8;color:#70521d;padding:12px 14px;border-radius:12px;font-size:12px;margin-bottom:16px}
+.smallprint{font-size:12px;color:var(--muted);margin-top:12px}.dashboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}.dashboard-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}.dashboard-card h3{font-size:14px;margin:0 0 6px}.dashboard-card .meta{margin-bottom:8px}.dashboard-card p{font-size:13px;color:#536274;white-space:pre-wrap;margin:8px 0}.dashboard-empty{text-align:center;padding:28px;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:12px}@media(max-width:650px){.dashboard-grid{grid-template-columns:1fr}}
+.notice{background:#fff8e9;border:1px solid #f2dfb8;color:#70521d;padding:12px 14px;border-radius:12px;font-size:12px;margin-bottom:16px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14243a;color:#fff;padding:11px 16px;border-radius:10px;display:none;z-index:10;box-shadow:var(--shadow);max-width:90vw}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.wrap{margin:14px auto}.panel{padding:15px}}
 @media(max-width:420px){header{padding:18px}.row{grid-template-columns:1fr}.day{min-height:45px}.top-actions button{padding:8px 10px}}
@@ -35,6 +36,7 @@ textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns
 <header>
  <div><h1>Minha Rotina</h1><p>Controle de tarefas, manutenções e prazos da casa</p></div>
  <div class="top-actions">
+  <button class="secondary" id="dashboardBtn" title="Abrir dashboard">▦ Dashboard</button>
   <button class="secondary" id="notifyBtn">Ativar notificações</button>
   <button class="secondary" id="exportBtn">Exportar dados</button>
   <button class="secondary" id="importBtn">Importar dados</button>
@@ -50,7 +52,20 @@ textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns
   <div class="stat"><span>Próximos 7 dias</span><strong id="soonCount">0</strong></div>
   <div class="stat"><span>Em atraso</span><strong id="lateCount">0</strong></div>
  </section>
- <div class="layout">
+ <section id="dashboardPanel" class="panel" style="display:none;margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+   <div><h2 style="margin-bottom:3px">Dashboard de atividades</h2><p class="smallprint" style="margin:0">Resumo das atividades ainda não concluídas, com prazo e descrição do que precisa ser feito.</p></div>
+   <button type="button" class="secondary" id="closeDashboard">Voltar às atividades</button>
+  </div>
+  <div class="dashboard-grid">
+   <div class="dashboard-card"><span class="meta">Atividades ativas</span><strong id="dashActive">0</strong></div>
+   <div class="dashboard-card"><span class="meta">Com prazo nos próximos 7 dias</span><strong id="dashSoon">0</strong></div>
+   <div class="dashboard-card"><span class="meta">Em atraso</span><strong id="dashLate">0</strong></div>
+  </div>
+  <h3 style="font-size:15px;margin:16px 0 8px">Pendências e próximas conclusões</h3>
+  <div id="dashboardList"></div>
+ </section>
+ <div class="layout" id="mainLayout">
   <section class="panel">
    <h2 id="formTitle">Cadastrar atividade</h2>
    <form id="activityForm">
@@ -60,7 +75,8 @@ textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns
      <div><label for="startDate">Data de início *</label><input type="date" id="startDate" required></div>
      <div><label for="dueDate">Data de validade / próxima troca</label><input type="date" id="dueDate"></div>
     </div>
-    <div class="checkline"><input type="checkbox" id="noExpiry"><label for="noExpiry">Não possui validade (registrar como OK)</label></div>
+    <div class="checkline"><input type="checkbox" id="noExpiry"><label for="noExpiry">Não possui validade</label></div>
+    <div class="checkline"><input type="checkbox" id="completed"><label for="completed">Atividade concluída</label></div>
     <label for="remindDays">Avisar com antecedência</label>
     <select id="remindDays"><option value="1">1 dia antes</option><option value="3">3 dias antes</option><option value="7" selected>7 dias antes</option><option value="15">15 dias antes</option><option value="30">30 dias antes</option><option value="0">Somente no dia</option></select>
     <label for="notes">Observações</label><textarea id="notes" placeholder="Detalhes, local, modelo, serviço realizado..."></textarea>
@@ -70,7 +86,7 @@ textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns
   </section>
   <section class="panel">
    <h2>Atividades</h2>
-   <div class="toolbar"><input id="search" placeholder="Buscar atividade..."><select id="filter"><option value="all">Todas</option><option value="soon">Próximas / vencidas</option><option value="ok">Sem validade (OK)</option><option value="late">Em atraso</option></select></div>
+   <div class="toolbar"><input id="search" placeholder="Buscar atividade..."><select id="filter"><option value="all">Todas</option><option value="soon">Próximas / vencidas</option><option value="ok">Sem validade</option><option value="late">Em atraso</option><option value="completed">Concluídas</option><option value="pending">Não concluídas</option></select></div>
    <div id="activityList"></div>
    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
    <div class="calendar-head"><button class="secondary" id="prevMonth" aria-label="Mês anterior">‹</button><strong id="monthLabel"></strong><button class="secondary" id="nextMonth" aria-label="Próximo mês">›</button></div>
@@ -180,17 +196,27 @@ let items=load(), month=new Date(today().getFullYear(),today().getMonth(),1), se
 function load(){try{return JSON.parse(localStorage.getItem('minhaRotinaItems')||'[]')}catch{return []}}
 function save(){localStorage.setItem('minhaRotinaItems',JSON.stringify(items))}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2800)}
-function status(a){if(a.noExpiry)return {text:'OK · sem validade',cls:'ok'};let n=dayDiff(a.dueDate);if(n<0)return{text:`Atrasada há ${Math.abs(n)} dia(s)`,cls:'late'};if(n===0)return{text:'Vence hoje',cls:'late'};if(n<=a.remindDays)return{text:`Vence em ${n} dia(s)`,cls:'soon'};return{text:'Dentro do prazo',cls:''}}
+function status(a){if(a.completed)return {text:'Concluída',cls:'ok'};if(a.noExpiry)return {text:'Sem validade',cls:''};let n=dayDiff(a.dueDate);if(n<0)return{text:`Atrasada há ${Math.abs(n)} dia(s)`,cls:'late'};if(n===0)return{text:'Vence hoje',cls:'late'};if(n<=a.remindDays)return{text:`Vence em ${n} dia(s)`,cls:'soon'};return{text:'Dentro do prazo',cls:''}}
 function render(){
  const q=$('search').value.toLowerCase(),f=$('filter').value;
  let list=items.filter(a=>a.name.toLowerCase().includes(q)||String(a.notes||'').toLowerCase().includes(q));
- list=list.filter(a=>f==='all'||(f==='ok'&&a.noExpiry)||(f==='late'&&!a.noExpiry&&dayDiff(a.dueDate)<0)||(f==='soon'&&!a.noExpiry&&dayDiff(a.dueDate)<=a.remindDays));
+ list=list.filter(a=>f==='all'||(f==='ok'&&a.noExpiry)||(f==='late'&&!a.noExpiry&&!a.completed&&dayDiff(a.dueDate)<0)||(f==='soon'&&!a.noExpiry&&!a.completed&&dayDiff(a.dueDate)<=a.remindDays)||(f==='completed'&&a.completed)||(f==='pending'&&!a.completed));
  list.sort((a,b)=>{if(a.noExpiry!==b.noExpiry)return a.noExpiry?1:-1;return (a.dueDate||'9999').localeCompare(b.dueDate||'9999')});
  $('totalCount').textContent=items.length;
  $('soonCount').textContent=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)>=0&&dayDiff(a.dueDate)<=7).length;
  $('lateCount').textContent=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)<0).length;
- $('activityList').innerHTML=list.length?list.map(a=>{let st=status(a);let msg=encodeURIComponent(`Lembrete: ${a.name}\nInício: ${fmt(a.startDate)}\nVencimento: ${a.noExpiry?'Sem validade':fmt(a.dueDate)}\nObservações: ${a.notes||'—'}`);return `<article class="activity"><div class="activity-head"><div><h3>${esc(a.name)}</h3><div class="meta">Início: ${fmt(a.startDate)} · ${a.noExpiry?'Sem validade':`Validade: ${fmt(a.dueDate)}`}</div></div><span class="pill ${st.cls}">${st.text}</span></div>${a.notes?`<p class="notes">${esc(a.notes)}</p>`:''}<div class="item-actions"><button class="secondary" data-action="edit" data-id="${a.id}">Editar</button><button class="secondary" data-action="done" data-id="${a.id}">${a.noExpiry?'Marcar com validade':'Registrar OK'}</button><button class="secondary" data-action="email" data-msg="${msg}">E-mail</button><button class="secondary" data-action="wa" data-msg="${msg}">WhatsApp</button><button class="danger" data-action="delete" data-id="${a.id}">Excluir</button></div></article>`}).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre sua primeira atividade ao lado.</div>';
+ $('activityList').innerHTML=list.length?list.map(a=>{let st=status(a);let msg=encodeURIComponent(`Lembrete: ${a.name}\nInício: ${fmt(a.startDate)}\nVencimento: ${a.noExpiry?'Sem validade':fmt(a.dueDate)}\nObservações: ${a.notes||'—'}`);return `<article class="activity"><div class="activity-head"><div><h3>${esc(a.name)}</h3><div class="meta">Início: ${fmt(a.startDate)} · ${a.noExpiry?'Sem validade':`Validade: ${fmt(a.dueDate)}`}</div></div><span class="pill ${st.cls}">${st.text}</span></div><div class="checkline"><input type="checkbox" data-completed="${a.id}" ${a.completed?'checked':''}><label>Atividade concluída</label></div>${a.notes?`<p class="notes">${esc(a.notes)}</p>`:''}<div class="item-actions"><button class="secondary" data-action="edit" data-id="${a.id}">Editar</button><button class="secondary" data-action="email" data-msg="${msg}">E-mail</button><button class="secondary" data-action="wa" data-msg="${msg}">WhatsApp</button><button class="danger" data-action="delete" data-id="${a.id}">Excluir</button></div></article>`}).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre sua primeira atividade ao lado.</div>';
+ renderDashboard();
  renderCalendar();
+}
+function renderDashboard(){
+ const active=items.filter(a=>!a.completed);
+ const dated=active.filter(a=>!a.noExpiry&&a.dueDate);
+ $('dashActive').textContent=active.length;
+ $('dashSoon').textContent=dated.filter(a=>dayDiff(a.dueDate)>=0&&dayDiff(a.dueDate)<=7).length;
+ $('dashLate').textContent=dated.filter(a=>dayDiff(a.dueDate)<0).length;
+ active.sort((a,b)=>{if(a.noExpiry!==b.noExpiry)return a.noExpiry?1:-1;return (a.dueDate||'9999').localeCompare(b.dueDate||'9999')});
+ $('dashboardList').innerHTML=active.length?active.map(a=>{const st=status(a);const due=a.noExpiry?'Sem validade definida':fmt(a.dueDate);const description=(a.notes||'Descrição não informada.');return `<article class="dashboard-card"><h3>${esc(a.name)}</h3><div class="meta">Data para conclusão: <b>${due}</b></div><span class="pill ${st.cls}">${st.text}</span><p>${esc(description)}</p><button type="button" class="secondary" data-dash-edit="${a.id}">Abrir atividade</button></article>`}).join(''):'<div class="dashboard-empty">Nenhuma atividade pendente. Todas as atividades estão concluídas!</div>' ;
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderCalendar(){
@@ -205,20 +231,23 @@ function renderCalendar(){
  if(selectedDate){let matches=items.filter(a=>!a.noExpiry&&a.dueDate===selectedDate);$('selectedDay').innerHTML=`<b>${fmt(selectedDate)}</b>: ${matches.length?matches.map(a=>esc(a.name)).join(' · '):'nenhum vencimento cadastrado'}`}
 }
 $('activityForm').addEventListener('submit',e=>{e.preventDefault();let no=$('noExpiry').checked,due=$('dueDate').value;if(!no&&!due){toast('Informe a validade ou marque “Não possui validade”.');return}
- let a={id:$('editId').value||uid(),name:$('name').value.trim(),startDate:$('startDate').value,dueDate:no?'':due,noExpiry:no,remindDays:Number($('remindDays').value),notes:$('notes').value.trim()};
+ let a={id:$('editId').value||uid(),name:$('name').value.trim(),startDate:$('startDate').value,dueDate:no?'':due,noExpiry:no,completed:$('completed').checked,remindDays:Number($('remindDays').value),notes:$('notes').value.trim()};
  if(!a.name||!a.startDate){toast('Preencha o nome e a data de início.');return}
  let i=items.findIndex(x=>x.id===a.id);if(i>=0)items[i]=a;else items.push(a);save();resetForm();render();toast('Atividade salva com sucesso.');checkReminders();syncNow();
 });
 function resetForm(){$('activityForm').reset();$('editId').value='';$('startDate').value=iso(today());$('remindDays').value='7';$('formTitle').textContent='Cadastrar atividade';$('saveBtn').textContent='Salvar atividade';$('cancelEdit').hidden=true;$('dueDate').disabled=false}
-function edit(a){$('editId').value=a.id;$('name').value=a.name;$('startDate').value=a.startDate;$('dueDate').value=a.dueDate;$('noExpiry').checked=a.noExpiry;$('remindDays').value=a.remindDays;$('notes').value=a.notes||'';$('dueDate').disabled=a.noExpiry;$('formTitle').textContent='Editar atividade';$('saveBtn').textContent='Salvar alterações';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+function edit(a){$('editId').value=a.id;$('name').value=a.name;$('startDate').value=a.startDate;$('dueDate').value=a.dueDate;$('noExpiry').checked=a.noExpiry;$('completed').checked=!!a.completed;$('remindDays').value=a.remindDays;$('notes').value=a.notes||'';$('dueDate').disabled=a.noExpiry;$('formTitle').textContent='Editar atividade';$('saveBtn').textContent='Salvar alterações';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+$('activityList').addEventListener('change',e=>{let c=e.target.closest('input[data-completed]');if(!c)return;let a=items.find(x=>x.id===c.dataset.completed);if(a){a.completed=c.checked;save();render();toast(a.completed?'Atividade marcada como concluída.':'Atividade marcada como não concluída.')}});
 $('activityList').addEventListener('click',e=>{let b=e.target.closest('button[data-action]');if(!b)return;let a=items.find(x=>x.id===b.dataset.id),act=b.dataset.action;
  if(act==='edit')edit(a);
  if(act==='delete'&&confirm(`Excluir "${a.name}"?`)){items=items.filter(x=>x.id!==a.id);save();render();toast('Atividade excluída.')}
- if(act==='done'){if(a.noExpiry){a.noExpiry=false;a.dueDate=prompt('Informe a data de validade (AAAA-MM-DD):','');if(!a.dueDate){a.noExpiry=true;return}}else{a.noExpiry=true;a.dueDate=''}save();render()}
- if(act==='email'){let body=decodeURIComponent(b.dataset.msg);location.href='mailto:?subject='+encodeURIComponent('Lembrete de atividade')+'&body='+encodeURIComponent(body)}
+  if(act==='email'){let body=decodeURIComponent(b.dataset.msg);location.href='mailto:?subject='+encodeURIComponent('Lembrete de atividade')+'&body='+encodeURIComponent(body)}
  if(act==='wa')window.open('https://wa.me/?text='+b.dataset.msg,'_blank');
 });
 $('noExpiry').addEventListener('change',()=>{$('dueDate').disabled=$('noExpiry').checked;if($('noExpiry').checked)$('dueDate').value=''});
+$('dashboardBtn').onclick=()=>{ $('dashboardPanel').style.display='block';$('mainLayout').style.display='none';$('dashboardPanel').scrollIntoView({behavior:'smooth',block:'start'});renderDashboard()};
+$('closeDashboard').onclick=()=>{$('dashboardPanel').style.display='none';$('mainLayout').style.display='grid'};
+$('dashboardList').addEventListener('click',e=>{const b=e.target.closest('[data-dash-edit]');if(!b)return;const a=items.find(x=>x.id===b.dataset.dashEdit);if(a){$('dashboardPanel').style.display='none';$('mainLayout').style.display='grid';edit(a)}});
 $('cancelEdit').onclick=resetForm;$('search').oninput=render;$('filter').onchange=render;
 $('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
 $('calendar').addEventListener('click',e=>{let b=e.target.closest('[data-date]');if(b){selectedDate=b.dataset.date;renderCalendar()}});
@@ -337,7 +366,7 @@ $('workOrderList').addEventListener('click',e=>{
 });
 $('copySummary').onclick=()=>{
  const total=items.length,ok=items.filter(a=>a.noExpiry).length,late=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)<0).length,soon=items.filter(a=>!a.noExpiry&&dayDiff(a.dueDate)>=0&&dayDiff(a.dueDate)<=7).length;
- const txt=`Resumo Minha Rotina\nAtividades cadastradas: ${total}\nSem validade (OK): ${ok}\nPróximos 7 dias: ${soon}\nEm atraso: ${late}\nOrdens de serviço: ${workOrders.length}`;
+ const txt=`Resumo Minha Rotina\nAtividades cadastradas: ${total}\nSem validade: ${ok}\nPróximos 7 dias: ${soon}\nEm atraso: ${late}\nOrdens de serviço: ${workOrders.length}`;
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast('Resumo copiado.')).catch(()=>toast(txt));else toast(txt);
 };
 $('osStart').value=iso(today());
